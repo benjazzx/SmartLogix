@@ -73,8 +73,10 @@ public class InventarioEventConsumer {
             try {
                 procesarCambioUbicacion(event);
             } catch (Exception e) {
-                log.error("[Inventario] Error en onProductoUbicacionChanged — idEstante={}: {}",
+                // Se relanza para que Spring Cloud Stream reintente y, si persiste, envíe el mensaje al DLQ.
+                log.error("[Inventario] Error en onProductoUbicacionChanged — idEstante={}: {}. Se reintentará; si persiste irá al DLQ.",
                         event != null ? event.getIdEstante() : null, e.getMessage(), e);
+                throw e;
             }
         };
     }
@@ -131,6 +133,11 @@ public class InventarioEventConsumer {
     @Bean
     public Consumer<Map<String, Object>> onProductoActualizado() {
         return event -> {
+            // Validación de payload: un evento vacío no es procesable; se descarta y NO va al DLQ.
+            if (event == null || event.isEmpty()) {
+                log.warn("[Inventario] Evento de producto actualizado vacío, se descarta");
+                return;
+            }
             try {
                 Object productoId   = event.get("productoId");
                 Object nombre       = event.get("nombre");
@@ -146,7 +153,10 @@ public class InventarioEventConsumer {
                             productoId, tipoEvento, stock);
                 }
             } catch (Exception e) {
-                log.error("[Inventario] Error procesando onProductoActualizado: {}", e.getMessage(), e);
+                // Se relanza para que Spring Cloud Stream reintente y, si persiste, envíe el mensaje al DLQ.
+                log.error("[Inventario] Error procesando onProductoActualizado: {}. Se reintentará; si persiste irá al DLQ.",
+                        e.getMessage(), e);
+                throw e;
             }
         };
     }

@@ -8,6 +8,7 @@ import jakarta.validation.ConstraintViolationException;
 import org.springframework.web.method.annotation.MethodArgumentTypeMismatchException;
 import org.springframework.http.converter.HttpMessageNotReadableException;
 import User.example.Users.exception.RabbitAdminException;
+import User.example.Users.exception.KafkaAdminException;
 import jakarta.persistence.EntityNotFoundException;
 import lombok.extern.slf4j.Slf4j;
 import org.springframework.amqp.AmqpConnectException;
@@ -60,6 +61,14 @@ public class GlobalExceptionHandler {
     @ExceptionHandler(RabbitAdminException.class)
     public ResponseEntity<Map<String, Object>> handleRabbitAdmin(RabbitAdminException ex) {
         log.error("[Users] Falla de administración RabbitMQ: {}", ex.getMessage());
+        return buildError(HttpStatus.SERVICE_UNAVAILABLE, ex.getMessage());
+    }
+
+    // Kafka: una falla del AdminClient (broker no disponible, timeout) es un problema de
+    // infraestructura, no de la petición -> 503.
+    @ExceptionHandler(KafkaAdminException.class)
+    public ResponseEntity<Map<String, Object>> handleKafkaAdmin(KafkaAdminException ex) {
+        log.error("[Users] Falla de administración Kafka: {}", ex.getMessage());
         return buildError(HttpStatus.SERVICE_UNAVAILABLE, ex.getMessage());
     }
 

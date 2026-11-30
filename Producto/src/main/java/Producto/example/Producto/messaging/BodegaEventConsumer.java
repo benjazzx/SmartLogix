@@ -22,16 +22,23 @@ public class BodegaEventConsumer {
     @Bean
     public Consumer<BodegaActualizadaEvent> onBodegaActualizada() {
         return event -> {
+            // Validación de payload: un evento sin idBodega no es procesable; se descarta y NO va al DLQ.
+            if (event == null || event.getIdBodega() == null) {
+                log.warn("[Producto] Evento de bodega inválido (sin idBodega), se descarta");
+                return;
+            }
             try {
-                if (event == null || event.getIdBodega() == null) return;
                 if ("DESACTIVADA".equals(event.getTipoEvento())) {
                     log.info("[Producto] Bodega desactivada — idBodega={}, liberando ubicación de sus productos",
                             event.getIdBodega());
                     productoService.liberarUbicacionPorBodega(event.getIdBodega());
                 }
             } catch (Exception e) {
-                log.error("[Producto] Error procesando onBodegaActualizada — idBodega={}: {}",
-                        event != null ? event.getIdBodega() : null, e.getMessage(), e);
+                // Falla transitoria (BD, etc.): se relanza para que Spring Cloud Stream reintente y,
+                // si persiste tras los reintentos, el mensaje vaya al Dead Letter Topic.
+                log.error("[Producto] Error procesando onBodegaActualizada — idBodega={}: {}. Se reintentará; si persiste irá al DLQ.",
+                        event.getIdBodega(), e.getMessage(), e);
+                throw e;
             }
         };
     }
