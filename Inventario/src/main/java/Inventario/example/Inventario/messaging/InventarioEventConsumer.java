@@ -1,6 +1,7 @@
 package Inventario.example.Inventario.messaging;
 
 import Inventario.example.Inventario.dto.OrdenCreadaEvent;
+import Inventario.example.Inventario.dto.ProductoActualizadoEvent;
 import Inventario.example.Inventario.dto.ProductoUbicacionChangedEvent;
 import Inventario.example.Inventario.model.EstanteModel;
 import Inventario.example.Inventario.model.EstPasiModel;
@@ -14,7 +15,6 @@ import org.springframework.context.annotation.Bean;
 import org.springframework.stereotype.Component;
 
 import java.util.List;
-import java.util.Map;
 import java.util.Set;
 import java.util.concurrent.ConcurrentHashMap;
 import java.util.function.Consumer;
@@ -131,26 +131,21 @@ public class InventarioEventConsumer {
      * Binding: onProductoActualizado-in-0 → producto-actualizado-topic
      */
     @Bean
-    public Consumer<Map<String, Object>> onProductoActualizado() {
+    public Consumer<ProductoActualizadoEvent> onProductoActualizado() {
         return event -> {
-            // Validación de payload: un evento vacío no es procesable; se descarta y NO va al DLQ.
-            if (event == null || event.isEmpty()) {
-                log.warn("[Inventario] Evento de producto actualizado vacío, se descarta");
+            // Validación de payload: un evento sin productoId no es procesable; se descarta y NO va al DLQ.
+            if (event == null || event.getProductoId() == null) {
+                log.warn("[Inventario] Evento de producto actualizado inválido (sin productoId), se descarta");
                 return;
             }
             try {
-                Object productoId   = event.get("productoId");
-                Object nombre       = event.get("nombre");
-                Object stock        = event.get("stock");
-                Object estadoNombre = event.get("estadoNombre");
-                Object tipoEvento   = event.get("tipoEvento");
-
                 log.info("[Inventario] Producto actualizado — productoId={} nombre='{}' stock={} estado={} tipo={}",
-                        productoId, nombre, stock, estadoNombre, tipoEvento);
+                        event.getProductoId(), event.getNombre(), event.getStock(),
+                        event.getEstadoNombre(), event.getTipoEvento());
 
-                if ("STOCK_CAMBIADO".equals(tipoEvento) || "DESACTIVADO".equals(tipoEvento)) {
+                if ("STOCK_CAMBIADO".equals(event.getTipoEvento()) || "DESACTIVADO".equals(event.getTipoEvento())) {
                     log.info("[Inventario] Cambio relevante en producto={} — tipo={} stockActual={}",
-                            productoId, tipoEvento, stock);
+                            event.getProductoId(), event.getTipoEvento(), event.getStock());
                 }
             } catch (Exception e) {
                 // Se relanza para que Spring Cloud Stream reintente y, si persiste, envíe el mensaje al DLQ.
