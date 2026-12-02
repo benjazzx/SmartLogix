@@ -1,6 +1,7 @@
 package Inventario.example.Inventario.messaging;
 
 import Inventario.example.Inventario.dto.OrdenCreadaEvent;
+import Inventario.example.Inventario.dto.ProductoActualizadoEvent;
 import Inventario.example.Inventario.dto.ProductoUbicacionChangedEvent;
 import Inventario.example.Inventario.model.EstanteModel;
 import Inventario.example.Inventario.repository.EstPasiRepository;
@@ -13,9 +14,8 @@ import org.mockito.Mock;
 import org.mockito.MockitoAnnotations;
 import org.springframework.test.util.ReflectionTestUtils;
 
-import java.util.HashMap;
+import java.math.BigDecimal;
 import java.util.List;
-import java.util.Map;
 import java.util.Optional;
 import java.util.UUID;
 import java.util.function.Consumer;
@@ -31,7 +31,6 @@ class InventarioEventConsumerTest {
 
     private static final String NOMBRE_PRODUCTO = "Producto Test";
     private static final String NOMBRE_USUARIO  = "Test User";
-    private static final String KEY_PRODUCTO_ID = "productoId";
 
     @InjectMocks
     private InventarioEventConsumer inventarioEventConsumer;
@@ -91,44 +90,41 @@ class InventarioEventConsumerTest {
 
     @Test
     void onProductoActualizado_eventoStockCambiado_procesaCorrectamente() {
-        Map<String, Object> evento = new HashMap<>();
-        evento.put(KEY_PRODUCTO_ID, "prod-123");
-        evento.put("nombre", NOMBRE_PRODUCTO);
-        evento.put("stock", 50);
-        evento.put("estadoNombre", "activo");
-        evento.put("tipoEvento", "STOCK_CAMBIADO");
+        ProductoActualizadoEvent evento = new ProductoActualizadoEvent(
+                UUID.randomUUID(), NOMBRE_PRODUCTO, BigDecimal.valueOf(1990), 50,
+                "Categoria", "activo", true, "STOCK_CAMBIADO");
 
-        Consumer<Map<String, Object>> consumer = inventarioEventConsumer.onProductoActualizado();
+        Consumer<ProductoActualizadoEvent> consumer = inventarioEventConsumer.onProductoActualizado();
         assertDoesNotThrow(() -> consumer.accept(evento));
     }
 
     @Test
     void onProductoActualizado_eventoDesactivado_procesaCorrectamente() {
-        Map<String, Object> evento = new HashMap<>();
-        evento.put(KEY_PRODUCTO_ID, "prod-456");
-        evento.put("nombre", "Producto Desactivado");
-        evento.put("stock", 0);
-        evento.put("estadoNombre", "inactivo");
-        evento.put("tipoEvento", "DESACTIVADO");
+        ProductoActualizadoEvent evento = new ProductoActualizadoEvent(
+                UUID.randomUUID(), "Producto Desactivado", BigDecimal.ZERO, 0,
+                "Categoria", "inactivo", false, "DESACTIVADO");
 
-        Consumer<Map<String, Object>> consumer = inventarioEventConsumer.onProductoActualizado();
+        Consumer<ProductoActualizadoEvent> consumer = inventarioEventConsumer.onProductoActualizado();
         assertDoesNotThrow(() -> consumer.accept(evento));
     }
 
     @Test
     void onProductoActualizado_otroTipoEvento_procesaSinAccionEspecial() {
-        Map<String, Object> evento = new HashMap<>();
-        evento.put(KEY_PRODUCTO_ID, "prod-789");
-        evento.put("tipoEvento", "PRECIO_CAMBIADO");
+        ProductoActualizadoEvent evento = new ProductoActualizadoEvent(
+                UUID.randomUUID(), NOMBRE_PRODUCTO, null, null, null, null, null, "PRECIO_CAMBIADO");
 
-        Consumer<Map<String, Object>> consumer = inventarioEventConsumer.onProductoActualizado();
+        Consumer<ProductoActualizadoEvent> consumer = inventarioEventConsumer.onProductoActualizado();
         assertDoesNotThrow(() -> consumer.accept(evento));
     }
 
     @Test
-    void onProductoActualizado_excepcionInterna_noPropaga() {
-        Consumer<Map<String, Object>> consumer = inventarioEventConsumer.onProductoActualizado();
+    void onProductoActualizado_eventoInvalido_seDescartaSinFallar() {
+        Consumer<ProductoActualizadoEvent> consumer = inventarioEventConsumer.onProductoActualizado();
+        // evento nulo o sin productoId: se descarta por validación, no debe fallar ni ir al DLQ
         assertDoesNotThrow(() -> consumer.accept(null));
+        ProductoActualizadoEvent sinId = new ProductoActualizadoEvent(
+                null, "x", null, null, null, null, null, "STOCK_CAMBIADO");
+        assertDoesNotThrow(() -> consumer.accept(sinId));
     }
 
     // ── onProductoUbicacionChanged ───────────────────────────────────────────────
