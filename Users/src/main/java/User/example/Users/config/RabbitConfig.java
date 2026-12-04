@@ -1,6 +1,6 @@
 package User.example.Users.config;
 
-import org.springframework.amqp.core.TopicExchange;
+import org.springframework.amqp.core.DirectExchange;
 import org.springframework.amqp.support.converter.JacksonJsonMessageConverter;
 import org.springframework.amqp.support.converter.MessageConverter;
 import org.springframework.beans.factory.annotation.Value;
@@ -16,8 +16,8 @@ public class RabbitConfig {
     private String exchangeName;
 
     @Bean
-    public TopicExchange usuariosExchange() {
-        return new TopicExchange(exchangeName, true, false);
+    public DirectExchange usuariosExchange() {
+        return new DirectExchange(exchangeName, true, false);
     }
 
     @Bean

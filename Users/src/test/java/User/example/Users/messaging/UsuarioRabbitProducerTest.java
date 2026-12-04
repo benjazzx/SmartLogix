@@ -28,7 +28,7 @@ import static org.mockito.Mockito.verify;
 @ExtendWith(MockitoExtension.class)
 class UsuarioRabbitProducerTest {
 
-    private static final String EXCHANGE = "usuarios-exchange";
+    private static final String EXCHANGE = "usuarios-direct-exchange";
     private static final String ROUTING_KEY = "usuario.registrado";
 
     @Mock private RabbitTemplate rabbitTemplate;

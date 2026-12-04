@@ -67,7 +67,7 @@ y **RabbitMQ** para tareas asíncronas de logística y onboarding.
 | `producto.ubicacion-asignada` | `logistica-exchange` | Inventario | Producto | Guarda bodega/pasillo/estante (solo si el producto no tenía ubicación) |
 | `orden.creada` | `logistica-exchange` | Orden | Inventario | Elige la bodega de despacho con menos ocupación |
 | `orden.bodega-asignada` | `logistica-exchange` | Inventario | Orden | Guarda la bodega en `orden.bodega_despacho` |
-| `usuario.registrado` | `usuarios-exchange` | Users | Configuracion | Crea la preferencia `onboarding=pendiente` |
+| `usuario.registrado` | `usuarios-direct-exchange` (direct) | Users | Configuracion | Crea la preferencia `onboarding=pendiente` |
 
 Política de los consumidores: ACK solo **después** de confirmar la transacción de base de datos y de publicar el
 resultado; mensaje inválido → DLQ; fallo recuperable → un reintento y luego DLQ. Los productores publican **después
@@ -95,6 +95,20 @@ Las colas y exchanges que usa la propia aplicación están protegidos contra bor
 > **Cambio de esquema:** la tabla `orden` tiene una columna nueva, `bodega_despacho`. El perfil `aws-ep1`/EC2 usa
 > `ddl-auto=update` y la crea sola; en una base existente con `ddl-auto=validate` ejecuta antes:
 > `ALTER TABLE orden ADD COLUMN bodega_despacho VARCHAR(200);`
+
+## Clusters de mensajería (docker-compose.yml)
+
+- **Kafka:** 3 ZooKeeper (`zookeeper`, `zookeeper2`, `zookeeper3`) y 3 brokers (`kafka` :9092, `kafka2` :9094,
+  `kafka3` :9096). Tópicos con 3 particiones y 3 réplicas, `min.insync.replicas=2` y productores con `acks=all`.
+  Kafka UI en http://localhost:9003.
+- **RabbitMQ:** 2 nodos en clúster (`rabbitmq` :15672, `rabbitmq2` :15673). Las colas no se replican: viven en el
+  nodo donde se declaran.
+
+```bash
+docker exec rabbitmq rabbitmqctl cluster_status
+docker exec kafka kafka-topics --bootstrap-server localhost:9092 --describe --topic role-assigned-topic
+docker exec kafka kafka-consumer-groups --bootstrap-server localhost:9092 --describe --all-groups
+```
 
 ## Levantar el proyecto
 

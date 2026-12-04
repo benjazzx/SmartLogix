@@ -82,7 +82,7 @@ direccion      → id, calle, numero, codigo_postal, comuna_id
 ### RabbitMQ
 | Routing key | Exchange | Tipo | Descripción |
 |---|---|---|---|
-| `usuario.registrado` | `usuarios-exchange` | Producer | Se publica tras el commit al crear un usuario; lo consume Configuracion |
+| `usuario.registrado` | `usuarios-direct-exchange` (direct) | Producer | Se publica tras el commit al crear un usuario; lo consume Configuracion |
 
 ## Variables de entorno
 
